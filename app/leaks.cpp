@@ -9,13 +9,14 @@ void missing_delete() {
     int* arr = new int[100];
     arr[0] = 42;
     std::cout << "missing_delete: allocated int[100], never freed\n";
-    // no delete[] arr;
+    delete[] arr;
 }
 
 // Leak category 2: pointer reassignment loses the original allocation
 void lost_pointer() {
     int* p = new int(1);
     int* q = new int(2);
+    delete p;
     p = q;  // original *p is now leaked
     std::cout << "lost_pointer: reassigned pointer, original allocation leaked\n";
     delete p;
@@ -27,6 +28,7 @@ void error_path() {
     bool error = true;  // simulate an error condition
     if (error) {
         std::cout << "error_path: early return skipped delete[]\n";
+	delete[] data;
         return;  // leak!
     }
     delete[] data;
@@ -39,12 +41,15 @@ void container_of_raw_ptrs() {
         vec.push_back(new int(i));
     }
     std::cout << "container_of_raw_ptrs: cleared vector without deleting elements\n";
+    for (auto p : vec) {
+        delete p;
+   }
     vec.clear();  // pointers gone, memory leaked
 }
 
 // Leak category 5: two shared_ptrs forming a reference cycle
 struct Node {
-    std::shared_ptr<Node> peer;
+    std::weak_ptr<Node> peer;
     ~Node() { std::cout << "  ~Node()\n"; }
 };
 
